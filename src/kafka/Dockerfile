@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
+# CVE-2026-114938: apache/kafka tags still ship a vulnerable JRE (3.9.1 -> 21.0.7)
+FROM eclipse-temurin:21-jre-alpine AS jre
+
 FROM apache/kafka:3.9.1
 
 USER root
@@ -9,6 +12,8 @@ ARG OTEL_JAVA_AGENT_VERSION
 
 # CVE-2026-111497: brotli-libs fixed in 1.1.1-r0
 RUN apk upgrade --no-cache brotli-libs
+
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 
 USER appuser
 
