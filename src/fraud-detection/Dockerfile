@@ -13,8 +13,8 @@ RUN gradle shadowJar
 
 # -----------------------------------------------------------------------------
 
-# CVE-2026-114938: JRE must be >= 17.0.21.1 (distroless java17 still ships 17.0.18)
-FROM eclipse-temurin:17-jre
+# CVE-2026-114938: JRE must be >= 17.0.21.1
+FROM eclipse-temurin:17.0.21.1_2-jre-resolute
 
 ARG OTEL_JAVA_AGENT_VERSION
 WORKDIR /usr/src/app/

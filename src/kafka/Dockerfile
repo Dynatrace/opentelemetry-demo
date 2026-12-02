@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-# CVE-2026-114938: apache/kafka tags still ship a vulnerable JRE (3.9.1 -> 21.0.7)
-FROM eclipse-temurin:21-jre-alpine AS jre
+# CVE-2026-114938: apache/kafka tags still ship a vulnerable JRE
+FROM eclipse-temurin:21.0.13.1_2-jre-alpine AS jre
 
 FROM apache/kafka:3.9.1
 
