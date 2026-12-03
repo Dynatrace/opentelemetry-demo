@@ -13,7 +13,8 @@ RUN gradle shadowJar
 
 # -----------------------------------------------------------------------------
 
-FROM gcr.io/distroless/java17-debian12:nonroot
+# CVE-2026-114938: JRE must be >= 17.0.21.1
+FROM eclipse-temurin:17.0.21.1_2-jre-resolute
 
 ARG OTEL_JAVA_AGENT_VERSION
 WORKDIR /usr/src/app/
@@ -22,5 +23,7 @@ ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumenta
 ENV JAVA_TOOL_OPTIONS=-javaagent:/usr/src/app/opentelemetry-javaagent.jar
 
 COPY --from=builder /usr/src/app/build/libs/fraud-detection-1.0-all.jar fraud-detection-1.0-all.jar
+
+USER 65532:65532
 
 ENTRYPOINT [ "java", "-jar", "fraud-detection-1.0-all.jar" ]
