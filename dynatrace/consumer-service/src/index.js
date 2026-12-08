@@ -6,6 +6,14 @@ const {
 } = require("@aws-sdk/client-sqs")
 const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb")
 const winston = require("winston")
+const {
+    context,
+    propagation,
+    trace,
+    ROOT_CONTEXT,
+    SpanKind,
+    SpanStatusCode,
+} = require("@opentelemetry/api")
 
 require('json-rules-engine-simplified');
 
@@ -106,6 +114,71 @@ async function processMessage(
     }
 }
 
+const tracer = trace.getTracer("consumer-service")
+
+/**
+ *
+ * @param {Message} message
+ * @returns {Record<string, string>}
+ */
+function extractTraceCarrier(message) {
+    const carrier = {}
+    for (const [name, attribute] of Object.entries(
+        message.MessageAttributes ?? {}
+    )) {
+        if (attribute.StringValue !== undefined) {
+            carrier[name] = attribute.StringValue
+        }
+    }
+    return carrier
+}
+
+/**
+ *
+ * @param {Message} message
+ * @param {SQSClient} sqsClient
+ * @param {DynamoDBClient} dbClient
+ * @param {string} tableName
+ * @param {string} queueUrl
+ * @returns {Promise}
+ */
+async function processMessageInTrace(
+    message,
+    sqsClient,
+    dbClient,
+    tableName,
+    queueUrl
+) {
+    const queueName = queueUrl.split("/").pop()
+    const parentContext = propagation.extract(
+        ROOT_CONTEXT,
+        extractTraceCarrier(message)
+    )
+    const span = tracer.startSpan(
+        `${queueName} process`,
+        {
+            kind: SpanKind.CONSUMER,
+            attributes: {
+                "messaging.system": "aws_sqs",
+                "messaging.operation": "process",
+                "messaging.destination.name": queueName,
+                "messaging.message.id": message.MessageId,
+            },
+        },
+        parentContext
+    )
+    try {
+        await context.with(trace.setSpan(parentContext, span), () =>
+            processMessage(message, sqsClient, dbClient, tableName, queueUrl)
+        )
+    } catch (e) {
+        span.recordException(e)
+        span.setStatus({ code: SpanStatusCode.ERROR, message: `${e}` })
+    } finally {
+        span.end()
+    }
+}
+
 async function main() {
     logger.info("Setting up env vars")
 
@@ -131,7 +204,13 @@ async function main() {
         logger.info(`Processing [${messages.length}] messages`)
         await Promise.allSettled(
             messages.map((m) =>
-                processMessage(m, sqsClient, dbClient, dynamoDbTable, queueUrl)
+                processMessageInTrace(
+                    m,
+                    sqsClient,
+                    dbClient,
+                    dynamoDbTable,
+                    queueUrl
+                )
             )
         )
     }
