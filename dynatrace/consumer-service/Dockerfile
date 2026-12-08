@@ -31,4 +31,4 @@ RUN case "$VARIANT" in \
       *) echo "Unknown VARIANT '$VARIANT', expected 'vulnerable' or 'healthy'" >&2; exit 1 ;; \
     esac
 
-CMD [ "node", "src/index.js" ]
+CMD [ "node", "--require", "./src/instrument.js", "src/index.js" ]
