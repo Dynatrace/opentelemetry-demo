@@ -15,3 +15,12 @@ envs:
   awsRegion:
     name: AWS_REGION
     value: "us-east-1"
+  otelEndpoint:
+    name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://astroshop-otel-gateway-collector.astroshop.svc.cluster.local:4317"
+  otelProtocol:
+    name: OTEL_EXPORTER_OTLP_PROTOCOL
+    value: "grpc"
+  otelServiceName:
+    name: OTEL_SERVICE_NAME
+    value: "consumer-service"
