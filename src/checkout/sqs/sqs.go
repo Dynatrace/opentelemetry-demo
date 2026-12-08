@@ -8,6 +8,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws"
 )
 
 // Payload represents the message body sent to SQS.
@@ -28,6 +29,7 @@ func NewSQSQueue(ctx context.Context, queueURL string) (*SQSQueue, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load AWS config: %w", err)
 	}
+	otelaws.AppendMiddlewares(&cfg.APIOptions)
 
 	return &SQSQueue{
 		client:   sqs.NewFromConfig(cfg),
